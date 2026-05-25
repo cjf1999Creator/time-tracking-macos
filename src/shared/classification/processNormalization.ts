@@ -172,6 +172,26 @@ const READ_MODEL_BLOCKED_EXE_NAMES = new Set([
   "taskhostw",
   "textinputhost.exe",
   "textinputhost",
+  // macOS system processes
+  "kernel_task",
+  "launchd",
+  "loginwindow",
+  "windowserver",
+  "dock",
+  "systemuiserver",
+  "controlcenter",
+  "notificationcenter",
+  "screencaptureui",
+  "syspolicyd",
+  "tccd",
+  "usernoted",
+  "sharingd",
+  "chronod",
+  "nsurlsessiond",
+  "cfprefsd",
+  "distnoted",
+  "secinitd",
+  "routined",
 ]);
 
 export function normalizeExecutable(exeName: string) {

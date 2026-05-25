@@ -9,7 +9,7 @@ use crate::data::repositories::tracker_settings::{
 };
 use crate::data::tracking_runtime::TrackingRuntimeDataStore;
 use crate::domain::tracking::TrackingStatusSnapshot;
-use crate::platform::windows::foreground as tracker;
+use crate::platform::native::foreground as tracker;
 
 pub(super) struct TrackingLoopState {
     pub continuity_window_secs: u64,

@@ -21,42 +21,49 @@ pub fn sustained_participation_app_identity(
 
     if matches!(normalized_exe.as_str(), "chrome.exe" | "chrome")
         || normalized_path.ends_with("\\chrome.exe")
+        || normalized_path.contains("/google chrome.app/")
     {
         return Some(SustainedParticipationAppIdentity::Chrome);
     }
 
     if matches!(normalized_exe.as_str(), "msedge.exe" | "msedge")
         || normalized_path.ends_with("\\msedge.exe")
+        || normalized_path.contains("/microsoft edge.app/")
     {
         return Some(SustainedParticipationAppIdentity::Edge);
     }
 
     if matches!(normalized_exe.as_str(), "firefox.exe" | "firefox")
         || normalized_path.ends_with("\\firefox.exe")
+        || normalized_path.contains("/firefox.app/")
     {
         return Some(SustainedParticipationAppIdentity::Firefox);
     }
 
     if matches!(normalized_exe.as_str(), "brave.exe" | "brave")
         || normalized_path.ends_with("\\brave.exe")
+        || normalized_path.contains("/brave browser.app/")
     {
         return Some(SustainedParticipationAppIdentity::Brave);
     }
 
     if matches!(normalized_exe.as_str(), "zoom.exe" | "zoom")
         || normalized_path.ends_with("\\zoom.exe")
+        || normalized_path.contains("/zoom.us.app/")
     {
         return Some(SustainedParticipationAppIdentity::Zoom);
     }
 
     if matches!(normalized_exe.as_str(), "teams.exe" | "teams")
         || normalized_path.ends_with("\\teams.exe")
+        || normalized_path.contains("/microsoft teams.app/")
     {
         return Some(SustainedParticipationAppIdentity::Teams);
     }
 
     if matches!(normalized_exe.as_str(), "vlc.exe" | "vlc")
         || normalized_path.ends_with("\\vlc.exe")
+        || normalized_path.contains("/vlc.app/")
     {
         return Some(SustainedParticipationAppIdentity::Vlc);
     }

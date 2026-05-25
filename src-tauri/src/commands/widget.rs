@@ -2,7 +2,7 @@ use crate::app::{tray, widget};
 use crate::data::icon_cache_service;
 use crate::domain::widget::{WidgetPlacement, WidgetSide};
 use crate::engine::widget as widget_engine;
-use crate::platform::windows::input;
+use crate::platform::native::input;
 use std::collections::HashMap;
 use tauri::AppHandle;
 

@@ -1,21 +1,6 @@
 use crate::data::tracking_runtime::{TrackingRuntimeDataError, TrackingRuntimeDataStore};
-use crate::platform::windows::icon as icon_extractor;
-use std::ffi::OsStr;
-use std::os::windows::ffi::OsStrExt;
+use crate::platform::native::icon as icon_extractor;
 use std::path::{Path, PathBuf};
-use windows::core::PCWSTR;
-use windows::Win32::Storage::FileSystem::{
-    GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
-};
-
-const VERSION_INFO_NAME_KEYS: [&str; 3] = ["FileDescription", "ProductName", "CompanyName"];
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-struct LangAndCodePage {
-    language: u16,
-    code_page: u16,
-}
 
 pub fn map_app_name(exe_name: &str, process_path: &str) -> String {
     if let Some(display_name) = resolve_process_display_name(process_path) {
@@ -69,36 +54,39 @@ fn resolve_icon_source_path(process_path: &str, exe_name: &str) -> Option<String
         return None;
     }
 
-    // Fallback order when tracker cannot resolve process_path:
-    // 1) App execution aliases (WindowsApps, common for Photos and Store apps)
-    // 2) System paths
-    // 3) Raw exe name as last attempt
-    let mut candidates: Vec<PathBuf> = Vec::new();
+    #[cfg(target_os = "windows")]
+    {
+        let mut candidates: Vec<PathBuf> = Vec::new();
 
-    if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
-        candidates.push(
-            Path::new(&local_app_data)
-                .join("Microsoft")
-                .join("WindowsApps")
-                .join(exe),
-        );
-    }
+        if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
+            candidates.push(
+                Path::new(&local_app_data)
+                    .join("Microsoft")
+                    .join("WindowsApps")
+                    .join(exe),
+            );
+        }
 
-    if let Ok(windows_dir) = std::env::var("WINDIR") {
-        candidates.push(Path::new(&windows_dir).join("System32").join(exe));
-        candidates.push(Path::new(&windows_dir).join(exe));
-    }
+        if let Ok(windows_dir) = std::env::var("WINDIR") {
+            candidates.push(Path::new(&windows_dir).join("System32").join(exe));
+            candidates.push(Path::new(&windows_dir).join(exe));
+        }
 
-    for path in candidates {
-        if path.is_file() {
-            return Some(path.to_string_lossy().to_string());
+        for path in candidates {
+            if path.is_file() {
+                return Some(path.to_string_lossy().to_string());
+            }
         }
     }
 
     Some(exe.to_string())
 }
 
+#[cfg(target_os = "windows")]
 fn resolve_process_display_name(process_path: &str) -> Option<String> {
+    use std::ffi::OsStr;
+    use std::os::windows::ffi::OsStrExt;
+
     if process_path.trim().is_empty() {
         return None;
     }
@@ -109,15 +97,20 @@ fn resolve_process_display_name(process_path: &str) -> Option<String> {
         .collect();
 
     let mut handle = 0u32;
-    let size = unsafe { GetFileVersionInfoSizeW(PCWSTR(path_wide.as_ptr()), Some(&mut handle)) };
+    let size = unsafe {
+        windows::Win32::Storage::FileSystem::GetFileVersionInfoSizeW(
+            windows::core::PCWSTR(path_wide.as_ptr()),
+            Some(&mut handle),
+        )
+    };
     if size == 0 {
         return None;
     }
 
     let mut version_data = vec![0u8; size as usize];
     unsafe {
-        GetFileVersionInfoW(
-            PCWSTR(path_wide.as_ptr()),
+        windows::Win32::Storage::FileSystem::GetFileVersionInfoW(
+            windows::core::PCWSTR(path_wide.as_ptr()),
             Some(0),
             size,
             version_data.as_mut_ptr().cast(),
@@ -138,6 +131,44 @@ fn resolve_process_display_name(process_path: &str) -> Option<String> {
     None
 }
 
+#[cfg(target_os = "macos")]
+fn resolve_process_display_name(process_path: &str) -> Option<String> {
+    if process_path.trim().is_empty() {
+        return None;
+    }
+
+    // On macOS, app display names come from the .app bundle's Info.plist.
+    // Walk up from the binary path to find the .app bundle.
+    let path = Path::new(process_path);
+
+    // Typical path: /Applications/App.app/Contents/MacOS/App
+    for ancestor in path.ancestors() {
+        if let Some(name) = ancestor.file_name() {
+            let name = name.to_string_lossy();
+            if name.ends_with(".app") {
+                let display_name = name.trim_end_matches(".app");
+                if !display_name.is_empty() {
+                    return Some(display_name.to_string());
+                }
+            }
+        }
+    }
+
+    None
+}
+
+#[cfg(target_os = "windows")]
+const VERSION_INFO_NAME_KEYS: [&str; 3] = ["FileDescription", "ProductName", "CompanyName"];
+
+#[cfg(target_os = "windows")]
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct LangAndCodePage {
+    language: u16,
+    code_page: u16,
+}
+
+#[cfg(target_os = "windows")]
 fn iter_version_translations(version_data: &[u8]) -> Vec<(u16, u16)> {
     let mut translations = Vec::new();
     let translation_key: Vec<u16> = "\\VarFileInfo\\Translation"
@@ -148,9 +179,9 @@ fn iter_version_translations(version_data: &[u8]) -> Vec<(u16, u16)> {
     let mut buffer_len = 0u32;
 
     let found_translation = unsafe {
-        VerQueryValueW(
+        windows::Win32::Storage::FileSystem::VerQueryValueW(
             version_data.as_ptr().cast(),
-            PCWSTR(translation_key.as_ptr()),
+            windows::core::PCWSTR(translation_key.as_ptr()),
             &mut buffer_ptr,
             &mut buffer_len,
         )
@@ -182,6 +213,7 @@ fn iter_version_translations(version_data: &[u8]) -> Vec<(u16, u16)> {
     translations
 }
 
+#[cfg(target_os = "windows")]
 fn query_version_string(
     version_data: &[u8],
     language: u16,
@@ -200,9 +232,9 @@ fn query_version_string(
     let mut value_len = 0u32;
 
     let found = unsafe {
-        VerQueryValueW(
+        windows::Win32::Storage::FileSystem::VerQueryValueW(
             version_data.as_ptr().cast(),
-            PCWSTR(query_wide.as_ptr()),
+            windows::core::PCWSTR(query_wide.as_ptr()),
             &mut value_ptr,
             &mut value_len,
         )
@@ -225,15 +257,19 @@ fn query_version_string(
 }
 
 fn normalize_display_name(name: &str) -> String {
-    name.trim().trim_end_matches(".exe").trim().to_string()
+    let trimmed = name.trim();
+    #[cfg(target_os = "windows")]
+    let trimmed = trimmed.trim_end_matches(".exe").trim();
+    #[cfg(target_os = "macos")]
+    let trimmed = trimmed.trim_end_matches(".app").trim();
+    trimmed.to_string()
 }
 
 fn fallback_app_name(exe_name: &str) -> String {
-    let raw = exe_name
-        .trim()
-        .trim_matches('"')
-        .trim_end_matches(".exe")
-        .trim();
+    let raw = exe_name.trim().trim_matches('"');
+    #[cfg(target_os = "windows")]
+    let raw = raw.trim_end_matches(".exe").trim();
+    let raw = raw.trim();
     if raw.is_empty() {
         return String::new();
     }

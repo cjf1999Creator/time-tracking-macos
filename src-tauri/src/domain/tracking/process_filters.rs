@@ -3,6 +3,7 @@ use super::session_identity::WindowTrackingCandidate;
 pub fn should_track(exe_name: &str) -> bool {
     let lower_name = exe_name.to_lowercase();
 
+    #[cfg(target_os = "windows")]
     if matches!(
         lower_name.as_str(),
         "time_tracker.exe"
@@ -40,6 +41,34 @@ pub fn should_track(exe_name: &str) -> bool {
         return false;
     }
 
+    #[cfg(target_os = "macos")]
+    if matches!(
+        lower_name.as_str(),
+        "time_tracker"
+            | "time-tracker"
+            | "dock"
+            | "loginwindow"
+            | "windowserver"
+            | "systemuiserver"
+            | "controlcenter"
+            | "notificationcenter"
+            | "screencaptureui"
+            | "kernel_task"
+            | "launchd"
+            | "syspolicyd"
+            | "tccd"
+            | "usernoted"
+            | "sharingd"
+            | "chronod"
+            | "nsurlsessiond"
+            | "cfprefsd"
+            | "distnoted"
+            | "secinitd"
+            | "routined"
+    ) {
+        return false;
+    }
+
     if is_likely_system_process(&lower_name) {
         return false;
     }
@@ -56,37 +85,55 @@ pub fn should_track(exe_name: &str) -> bool {
 }
 
 pub(super) fn is_trackable_explorer_window(window: WindowTrackingCandidate<'_>) -> bool {
-    if window.exe_name.to_lowercase() != "explorer.exe" {
-        return true;
+    #[cfg(target_os = "windows")]
+    {
+        if window.exe_name.to_lowercase() != "explorer.exe" {
+            return true;
+        }
+
+        matches!(
+            window.window_class.to_lowercase().as_str(),
+            "cabinetwclass" | "explorewclass"
+        )
     }
 
-    matches!(
-        window.window_class.to_lowercase().as_str(),
-        "cabinetwclass" | "explorewclass"
-    )
+    #[cfg(target_os = "macos")]
+    {
+        let _ = window;
+        true
+    }
 }
 
 pub(super) fn is_desktop_shell_window(window: WindowTrackingCandidate<'_>) -> bool {
-    let lower_name = window.exe_name.to_lowercase();
-    let has_title = !window.title.trim().is_empty();
-    if !has_title
-        && matches!(
-            lower_name.as_str(),
-            "ui32.exe" | "wallpaper32.exe" | "wallpaper64.exe" | "wallpaperengine.exe"
-        )
+    #[cfg(target_os = "windows")]
     {
-        return true;
+        let lower_name = window.exe_name.to_lowercase();
+        let has_title = !window.title.trim().is_empty();
+        if !has_title
+            && matches!(
+                lower_name.as_str(),
+                "ui32.exe" | "wallpaper32.exe" | "wallpaper64.exe" | "wallpaperengine.exe"
+            )
+        {
+            return true;
+        }
+
+        matches!(
+            window.window_class.to_lowercase().as_str(),
+            "progman"
+                | "workerw"
+                | "shelldll_defview"
+                | "syslistview32"
+                | "shell_traywnd"
+                | "shell_secondarytraywnd"
+        )
     }
 
-    matches!(
-        window.window_class.to_lowercase().as_str(),
-        "progman"
-            | "workerw"
-            | "shelldll_defview"
-            | "syslistview32"
-            | "shell_traywnd"
-            | "shell_secondarytraywnd"
-    )
+    #[cfg(target_os = "macos")]
+    {
+        let _ = window;
+        false
+    }
 }
 
 pub(super) fn is_lifecycle_utility_window(window: WindowTrackingCandidate<'_>) -> bool {
@@ -99,7 +146,9 @@ pub(super) fn is_lifecycle_utility_window(window: WindowTrackingCandidate<'_>) -
 
 fn is_lifecycle_utility_process(lower_name: &str) -> bool {
     let normalized = lower_name.trim().trim_matches('"');
-    let stem = normalized.strip_suffix(".exe").unwrap_or(normalized);
+    #[cfg(target_os = "windows")]
+    let normalized = normalized.strip_suffix(".exe").unwrap_or(normalized);
+    let stem = normalized;
 
     if stem.is_empty() {
         return false;
@@ -187,9 +236,9 @@ fn is_standalone_uninstaller_app_stem(stem: &str) -> bool {
 
 fn is_lifecycle_metadata_candidate_executable(exe_name: &str) -> bool {
     let normalized = exe_name.trim().trim_matches('"').to_lowercase();
-    let stem = normalized
-        .strip_suffix(".exe")
-        .unwrap_or(normalized.as_str());
+    #[cfg(target_os = "windows")]
+    let normalized = normalized.strip_suffix(".exe").unwrap_or(normalized.as_str());
+    let stem = normalized;
     if stem.is_empty() {
         return false;
     }
@@ -262,7 +311,7 @@ fn has_lifecycle_metadata_signal(value: &str) -> bool {
         || trimmed.contains("卸载")
         || trimmed.contains("更新")
         || trimmed.contains("维护工具")
-        || trimmed.contains("瀹夎")
+        || trimmed.contains("瀹夎")
         || trimmed.contains("鍗歌浇")
         || trimmed.contains("鏇存柊")
         || trimmed.contains("缁存姢宸ュ叿")
@@ -299,6 +348,7 @@ fn has_lifecycle_metadata_signal(value: &str) -> bool {
         })
 }
 
+#[cfg(target_os = "windows")]
 fn is_likely_system_process(lower_name: &str) -> bool {
     (lower_name.starts_with("search") && lower_name.ends_with(".exe"))
         || (lower_name.ends_with("host.exe")
@@ -311,4 +361,9 @@ fn is_likely_system_process(lower_name: &str) -> bool {
         || lower_name.ends_with("broker.exe")
         || lower_name.ends_with("systray.exe")
         || matches!(lower_name, "svchost.exe" | "dllhost.exe")
+}
+
+#[cfg(target_os = "macos")]
+fn is_likely_system_process(_lower_name: &str) -> bool {
+    false
 }

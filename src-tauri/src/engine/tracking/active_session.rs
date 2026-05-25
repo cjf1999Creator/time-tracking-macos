@@ -1,6 +1,6 @@
 use super::metadata;
 use crate::data::tracking_runtime::{TrackingRuntimeDataError, TrackingRuntimeDataStore};
-use crate::platform::windows::foreground as tracker;
+use crate::platform::native::foreground as tracker;
 use std::future::Future;
 use std::pin::Pin;
 

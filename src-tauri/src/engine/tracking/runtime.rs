@@ -15,7 +15,7 @@ use crate::domain::tracking::TrackingDataChangedPayload;
 #[cfg(test)]
 use crate::domain::tracking::TRACKING_REASON_TRACKING_PAUSED_SEALED;
 use crate::domain::tracking::{TrackingStatusSnapshot, TRACKING_REASON_STATUS_CHANGED};
-use crate::platform::windows::foreground as tracker;
+use crate::platform::native::foreground as tracker;
 use std::sync::Arc;
 use tauri::{AppHandle, Emitter, Runtime};
 use tokio::time::{sleep, Duration};

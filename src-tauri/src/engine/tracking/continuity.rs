@@ -1,7 +1,7 @@
 use super::transition;
 use crate::data::tracking_runtime::TrackingRuntimeDataStore;
 use crate::domain::tracking::TrackingStatusSnapshot;
-use crate::platform::windows::foreground as tracker;
+use crate::platform::native::foreground as tracker;
 
 #[derive(Clone, Debug)]
 pub(crate) struct PendingContinuity {
@@ -126,7 +126,7 @@ mod tests {
     use crate::data::tracking_runtime::TrackingRuntimeDataStore;
     use crate::domain::tracking::{SustainedParticipationKind, TrackingStatusSnapshot};
     use crate::engine::tracking::{active_session, transition};
-    use crate::platform::windows::foreground as tracker;
+    use crate::platform::native::foreground as tracker;
     use sqlx::{Executor, SqlitePool};
 
     fn make_window(overrides: &[(&str, &str)]) -> tracker::WindowInfo {

@@ -1,4 +1,4 @@
-use crate::platform::windows::foreground as tracker;
+use crate::platform::native::foreground as tracker;
 use tokio::task::spawn_blocking;
 use tokio::time::{timeout, Duration};
 

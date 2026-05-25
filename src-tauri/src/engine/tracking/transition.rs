@@ -2,7 +2,7 @@ use crate::data::tracking_runtime::{TrackingRuntimeDataError, TrackingRuntimeDat
 use crate::domain::tracking::{
     self, WindowSessionIdentity, WindowTrackingCandidate, WindowTransitionDecision,
 };
-use crate::platform::windows::foreground as tracker;
+use crate::platform::native::foreground as tracker;
 use std::future::Future;
 use std::pin::Pin;
 

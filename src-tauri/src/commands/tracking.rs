@@ -5,13 +5,13 @@ use serde::Serialize;
 
 #[derive(Clone, Debug, Serialize)]
 pub struct CurrentTrackingSnapshot {
-    pub window: crate::platform::windows::foreground::WindowInfo,
+    pub window: crate::platform::native::foreground::WindowInfo,
     pub status: TrackingStatusSnapshot,
 }
 
 #[tauri::command]
-pub fn get_current_active_window() -> crate::platform::windows::foreground::WindowInfo {
-    crate::platform::windows::foreground::get_current_active_window()
+pub fn get_current_active_window() -> crate::platform::native::foreground::WindowInfo {
+    crate::platform::native::foreground::get_current_active_window()
 }
 
 #[tauri::command]
@@ -30,5 +30,5 @@ pub async fn get_current_tracking_snapshot(
 
 #[tauri::command]
 pub fn cmd_set_afk_threshold(threshold_secs: u64) {
-    crate::platform::windows::foreground::cmd_set_afk_threshold(threshold_secs);
+    crate::platform::native::foreground::cmd_set_afk_threshold(threshold_secs);
 }

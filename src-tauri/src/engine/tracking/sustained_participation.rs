@@ -7,7 +7,7 @@ use crate::domain::tracking::{
     SustainedParticipationSignalSnapshot, SustainedParticipationSignalSource,
     SustainedParticipationState, SustainedParticipationStatusReason, TrackingStatusSnapshot,
 };
-use crate::platform::windows::{audio, foreground as tracker, media};
+use crate::platform::native::{audio, foreground as tracker, media};
 
 const SUSTAINED_PARTICIPATION_TRANSIENT_MISS_THRESHOLD: u8 = 3;
 const SUSTAINED_PARTICIPATION_GRACE_WINDOW_SECS: u64 = 12;

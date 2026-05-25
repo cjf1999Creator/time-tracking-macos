@@ -3,7 +3,7 @@ use crate::app::runtime_tasks;
 use crate::app::state::DesktopBehaviorState;
 use crate::app::tray::{apply_tray_visibility, setup_tray, MAIN_WINDOW_LABEL};
 use crate::engine::tracking::watchdog::RuntimeHealthState;
-use crate::platform::windows::power;
+use crate::platform::native::power;
 #[cfg(any(test, not(debug_assertions)))]
 use std::path::Path;
 use std::sync::Arc;

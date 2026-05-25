@@ -163,7 +163,7 @@ async fn apply_widget_layout_internal<R: Runtime>(
         return Ok(());
     }
 
-    let window = WebviewWindowBuilder::new(
+    let builder = WebviewWindowBuilder::new(
         app,
         WIDGET_WINDOW_LABEL,
         WebviewUrl::App("index.html".into()),
@@ -176,8 +176,12 @@ async fn apply_widget_layout_internal<R: Runtime>(
     .minimizable(false)
     .closable(false)
     .decorations(false)
-    .shadow(false)
-    .transparent(true)
+    .shadow(false);
+
+    #[cfg(target_os = "windows")]
+    let builder = builder.transparent(true);
+
+    let window = builder
     .always_on_top(true)
     .skip_taskbar(true)
     .focusable(true)

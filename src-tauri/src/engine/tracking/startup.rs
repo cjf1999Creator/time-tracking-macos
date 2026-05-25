@@ -1,6 +1,6 @@
 use crate::data::tracking_runtime::{TrackingRuntimeDataError, TrackingRuntimeDataStore};
 use crate::domain::tracking::{TrackingDataChangedPayload, TRACKING_REASON_STARTUP_SEALED};
-use crate::platform::windows::foreground as tracker;
+use crate::platform::native::foreground as tracker;
 use tauri::{AppHandle, Emitter, Runtime};
 
 const DEFAULT_AFK_THRESHOLD_SECS: u64 = 180;
